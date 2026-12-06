@@ -3,6 +3,7 @@
 #include "humidity_utils.h"
 #include "wifi_utils.h"
 #include "mqtt_utils.h"
+#include "power_utils.h"
 
 #include <SPI.h>
 #include <Adafruit_GFX.h>
@@ -54,6 +55,25 @@ static void drawProgressBar(int x, int y, int w, int h, int percent, uint16_t co
   }
 }
 
+static void drawBatteryIcon(int x, int y, int percent, uint16_t color) {
+  int clamped = constrain(percent, 0, 100);
+  tft.drawRect(x, y, 20, 10, ST77XX_WHITE);
+  tft.fillRect(x + 20, y + 2, 2, 6, ST77XX_WHITE);
+  int fillW = (16 * clamped) / 100;
+  if (fillW > 0) {
+    tft.fillRect(x + 2, y + 2, fillW, 6, color);
+  }
+}
+
+static void drawUsbIcon(int x, int y) {
+  tft.fillRect(x, y + 2, 4, 2, ST77XX_GREEN);
+  tft.fillRect(x, y + 6, 4, 2, ST77XX_GREEN);
+  tft.fillRect(x + 4, y, 5, 10, ST77XX_GREEN);
+  tft.fillRect(x + 9, y + 1, 2, 8, ST77XX_GREEN);
+  tft.fillRect(x + 11, y + 2, 1, 6, ST77XX_GREEN);
+  tft.fillRect(x + 12, y + 4, 4, 2, ST77XX_GREEN);
+}
+
 static void renderHoldBanner(const char* text, uint16_t color, int progressPct) {
   tft.fillRect(0, 120, tft.width(), 40, ST77XX_BLACK);
   tft.setTextSize(1);
@@ -65,15 +85,42 @@ static void renderHoldBanner(const char* text, uint16_t color, int progressPct) 
 
 static void renderSensorData(bool useCached = false) {
   SensorData data = (useCached && hasCachedSensorData()) ? getCachedSensorData() : takeSample();
+  if (!data.isValid && hasCachedSensorData()) {
+    SensorData cached = getCachedSensorData();
+    data.temperature = cached.temperature;
+    data.isValid = cached.isValid;
+  }
   bool wifiUp = (WiFi.status() == WL_CONNECTED);
   bool serverUp = (wifiUp && client.connected());
+  bool usb = isUsbPowered();
 
   tft.fillScreen(ST77XX_BLACK);
 
   tft.setTextSize(1);
   tft.setTextColor(ST77XX_CYAN);
-  tft.setCursor(22, 6);
-  tft.print("PLANT MONITOR");
+  tft.setCursor(4, 5);
+  tft.print("PLANT");
+
+  if (usb) {
+    drawUsbIcon(108, 4);
+  } else {
+    float batV = readBatteryVoltage();
+    int batPct = batteryVoltageToPercent(batV);
+    uint16_t batColor = (batPct >= 50) ? ST77XX_GREEN : (batPct >= 20 ? ST77XX_YELLOW : ST77XX_RED);
+
+    tft.setTextColor(0xAD55);
+    tft.setCursor(44, 5);
+    tft.printf("%.1fV", batV);
+
+    char batBuf[8];
+    snprintf(batBuf, sizeof(batBuf), "%d%%", batPct);
+    int batTextW = strlen(batBuf) * 6;
+    tft.setTextColor(batColor);
+    tft.setCursor(99 - batTextW, 5);
+    tft.print(batBuf);
+    drawBatteryIcon(102, 4, batPct, batColor);
+  }
+
   tft.drawFastHLine(0, 17, tft.width(), ST77XX_CYAN);
 
   tft.setTextSize(1);

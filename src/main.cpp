@@ -29,7 +29,7 @@ static void runBatteryScheduledCycle() {
     unsigned long now = millis();
     handleWifiLoop();
     updateStatusLed(ConnState::WIFI_DOWN, now);
-    handleLcdLoop(now, true);
+    handleLcdLoop(now);
     if (isUsbPowered()) return;
     delay(10);
   }
@@ -44,7 +44,7 @@ static void runBatteryScheduledCycle() {
         client.loop();
         commandLoop();
         updateStatusLed(ConnState::CONNECTED, now);
-        handleLcdLoop(now, true);
+        handleLcdLoop(now);
         if (isUsbPowered()) return;
         delay(10);
       }
@@ -53,7 +53,7 @@ static void runBatteryScheduledCycle() {
 
   while (isLcdActive()) {
     unsigned long now = millis();
-    handleLcdLoop(now, true);
+    handleLcdLoop(now);
     if (isUsbPowered()) return;
     delay(10);
   }
@@ -64,11 +64,11 @@ static void runBatteryScheduledCycle() {
 }
 
 static void runBatteryButtonCycle() {
-  wakeLcd(millis(), true);
+  wakeLcd(millis());
 
   while (isLcdActive() || bleActive) {
     unsigned long now = millis();
-    handleLcdLoop(now, true);
+    handleLcdLoop(now);
     if (bleActive) {
       static bool ledInited = false;
       if (!ledInited) {
@@ -97,8 +97,9 @@ static void runBatteryButtonCycle() {
 void setup() {
   Serial.begin(115200);
 
+  digitalWrite(Config::PUMP_PIN, LOW);
   pinMode(Config::PUMP_PIN, OUTPUT);
-  digitalWrite(Config::PUMP_PIN, HIGH);
+  digitalWrite(Config::PUMP_PIN, LOW);
 
   initPower();
   initSensors();

@@ -8,6 +8,9 @@ namespace Config {
   constexpr int LIGHT_PIN = 36; 
   constexpr int PG_PIN = 33;
   constexpr int USB_PG_THRESHOLD_MV = 250;
+  constexpr int BAT_CTRL_PIN = 27;
+  constexpr int BAT_ADC_PIN = 35;
+  constexpr float BAT_DIVIDER_RATIO = 2.0f;
 
   constexpr int BUTTON_PIN = 25;
   constexpr int TFT_BLK_PIN = 32;
